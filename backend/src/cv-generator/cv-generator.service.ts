@@ -648,9 +648,24 @@ export class CvGeneratorService {
       doc.x = MARGE;
       doc.y = Math.max(doc.y, basQr) + (qr ? 4 : 0);
 
+      // Change de page si un bloc de cette hauteur, qui ne doit pas se
+      // couper, depasse le bas de la page. Jamais en haut de page : un bloc
+      // plus haut qu'une page s'y coupera de toute facon.
+      const garderEnsemble = (hauteur: number) => {
+        if (doc.y + hauteur > doc.page.maxY() && doc.y > doc.page.margins.top) {
+          doc.addPage();
+        }
+      };
+
       // Sections
       for (const section of sections) {
         doc.moveDown(AVANT_SECTION);
+        // Le titre ne reste jamais seul en bas de page : il part avec son
+        // filet et au moins deux lignes de contenu.
+        doc.font(polices.gras).fontSize(TITRE_SECTION);
+        const hauteurTitre = doc.currentLineHeight(true) + 7;
+        doc.font(polices.normal).fontSize(CORPS);
+        garderEnsemble(hauteurTitre + 2 * doc.currentLineHeight(true));
         doc
           .font(polices.gras)
           .fontSize(TITRE_SECTION)
@@ -672,6 +687,9 @@ export class CvGeneratorService {
         if (section.postes?.length) {
           section.postes.forEach((poste, i) => {
             if (i > 0) doc.moveDown(0.7);
+            // L'en-tete et la premiere ligne qui le suit restent ensemble.
+            doc.font(polices.normal).fontSize(CORPS);
+            garderEnsemble(2 * doc.currentLineHeight(true));
             // L'en-tete : intitule en gras et employeur a gauche, periode en
             // gris calee a droite, sur la meme ligne. La colonne de gauche
             // s'arrete avant la periode pour ne jamais la chevaucher.
@@ -723,6 +741,31 @@ export class CvGeneratorService {
           // Deux colonnes : l'etiquette en gras, sa valeur a droite. La ligne
           // suivante part sous la plus haute des deux.
           for (const p of section.paires) {
+            // La ligne ne se coupe jamais entre deux pages : l'etiquette et
+            // sa valeur sont deux textes poses au meme y, et PDFKit les
+            // enverrait chacun sur sa propre page. On mesure d'abord la
+            // ligne entiere et, si elle depasse le bas, on change de page.
+            const hauteur = Math.max(
+              p.etiquette === null
+                ? 0
+                : doc
+                    .font(polices.gras)
+                    .fontSize(CORPS)
+                    .heightOfString(p.etiquette, {
+                      width: COLONNE_ETIQUETTE - 8,
+                    }),
+              doc
+                .font(polices.normal)
+                .fontSize(CORPS)
+                .heightOfString(p.valeur, {
+                  width:
+                    p.etiquette === null
+                      ? largeur
+                      : largeur - COLONNE_ETIQUETTE,
+                  lineGap: INTERLIGNE - 2,
+                }),
+            );
+            garderEnsemble(hauteur);
             const y = doc.y;
             if (p.etiquette === null) {
               doc

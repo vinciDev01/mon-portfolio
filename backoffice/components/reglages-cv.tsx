@@ -190,8 +190,8 @@ export function ReglagesCv({ surEnregistrement }: { surEnregistrement: () => voi
           ))}
         </div>
         <p className="text-xs text-muted-foreground mt-1">
-          Par année : « OssanFina (Septembre 2025 - aujourd&apos;hui) ». Un projet sans date de début n&apos;a pas de période et
-          passe en dernier. Chaque version du CV peut choisir autrement.
+          Par année : « OssanFina (Septembre 2025 - aujourd&apos;hui) », puis sa description à la ligne. Un projet sans
+          date de début n&apos;a pas de période et passe en dernier. Chaque version du CV peut choisir autrement.
         </p>
       </fieldset>
 

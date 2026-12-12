@@ -145,13 +145,13 @@ export default function NewProjectPage() {
             value={cvSummary}
             onChange={(e) => setCvSummary(e.target.value)}
             rows={2}
-            maxLength={220}
+            maxLength={300}
             placeholder="Ex : Digitalisation des institutions de microfinance"
             className="w-full px-3 py-2 border border-border rounded-md text-sm"
           />
           <p className="text-xs text-muted-foreground mt-1">
             Une phrase courte, reprise telle quelle dans le CV. Vide : le CV prend le début de la description.{" "}
-            <span className="tabular-nums">{cvSummary.length}/220</span>
+            <span className="tabular-nums">{cvSummary.length}/300</span>
           </p>
         </div>
         <div>
@@ -171,13 +171,13 @@ export default function NewProjectPage() {
             value={cvSummaryEn}
             onChange={(e) => setCvSummaryEn(e.target.value)}
             rows={2}
-            maxLength={220}
+            maxLength={300}
             placeholder="Ex : Digitalisation of microfinance institutions"
             className="w-full px-3 py-2 border border-border rounded-md text-sm"
           />
           <p className="text-xs text-muted-foreground mt-1">
             Pour le CV en anglais. Vides : les textes français sont repris.{" "}
-            <span className="tabular-nums">{cvSummaryEn.length}/220</span>
+            <span className="tabular-nums">{cvSummaryEn.length}/300</span>
           </p>
         </div>
         <div className="grid grid-cols-2 gap-4">

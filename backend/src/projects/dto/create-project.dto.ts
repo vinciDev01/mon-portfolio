@@ -26,11 +26,11 @@ export class CreateProjectDto {
   @ApiPropertyOptional({
     description: 'Breve description pour le CV ; vide : le debut de la description',
     nullable: true,
-    maxLength: 220,
+    maxLength: 300,
   })
   @IsOptional()
   @IsString()
-  @MaxLength(220)
+  @MaxLength(300)
   cvSummary?: string | null;
 
   @ApiPropertyOptional()
@@ -127,6 +127,6 @@ export class CreateProjectDto {
   @ApiPropertyOptional({ description: 'Version anglaise, pour le CV en anglais ; vide : le francais', nullable: true })
   @IsOptional()
   @IsString()
-  @MaxLength(220)
+  @MaxLength(300)
   cvSummaryEn?: string | null;
 }

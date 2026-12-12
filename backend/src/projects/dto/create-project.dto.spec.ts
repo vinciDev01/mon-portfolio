@@ -103,3 +103,27 @@ describe('UpdateProjectDto herite des deux adresses', () => {
     expect(await apresFiltrage(UpdateProjectDto, corps, champ)).toBe('https://exemple.test/x');
   });
 });
+
+describe('la breve description du CV', () => {
+  it('accepte 300 caracteres, en francais comme en anglais', async () => {
+    const texte = 'x'.repeat(300);
+    expect(
+      await erreursSur(CreateProjectDto, {
+        name: 'P',
+        cvSummary: texte,
+        cvSummaryEn: texte,
+      }),
+    ).toEqual([]);
+  });
+
+  it('refuse le 301e caractere', async () => {
+    const texte = 'x'.repeat(301);
+    expect(
+      await erreursSur(CreateProjectDto, {
+        name: 'P',
+        cvSummary: texte,
+        cvSummaryEn: texte,
+      }),
+    ).toEqual(['cvSummary', 'cvSummaryEn']);
+  });
+});

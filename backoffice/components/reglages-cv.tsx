@@ -2,13 +2,21 @@
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { fetchSingleton, updateSingleton } from "@/lib/api";
+import { fetchEntities, fetchSingleton, updateSingleton } from "@/lib/api";
+import {
+  MISSIONS_CV_DEFAUT,
+  MISSIONS_CV_MAX,
+  MISSIONS_CV_MIN,
+  RESUME_CV_DEFAUT,
+  RESUME_CV_MAX,
+  RESUME_CV_MIN,
+} from "@/lib/limite-resume";
 import { TelechargementCv } from "@/components/telechargement-cv";
-import type { SiteSettingsDto } from "@portfolio/shared-types";
+import type { ProjectRawDto, SiteSettingsDto } from "@portfolio/shared-types";
 
 type Reglages = Pick<
   SiteSettingsDto,
-  "cvFontFamily" | "siteUrl" | "cvAfficherQr" | "showCvDownload" | "cvFaitA" | "cvLieu" | "cvDateFaitA" | "cvEspaceSignature" | "cvProjetsParAnnee" | "cvAfficherMissions"
+  "cvFontFamily" | "siteUrl" | "cvAfficherQr" | "showCvDownload" | "cvFaitA" | "cvLieu" | "cvDateFaitA" | "cvEspaceSignature" | "cvProjetsParAnnee" | "cvAfficherMissions" | "cvResumeMax" | "cvMissionsMax"
 >;
 
 const champ = "w-full px-3 py-2 border border-border rounded-md text-sm";
@@ -79,6 +87,8 @@ export function ReglagesCv({ surEnregistrement }: { surEnregistrement: () => voi
           cvEspaceSignature: r.cvEspaceSignature,
           cvProjetsParAnnee: r.cvProjetsParAnnee,
           cvAfficherMissions: r.cvAfficherMissions,
+          cvResumeMax: r.cvResumeMax,
+          cvMissionsMax: r.cvMissionsMax,
           siteUrl: r.siteUrl,
           cvAfficherQr: r.cvAfficherQr,
           showCvDownload: r.showCvDownload,
@@ -91,20 +101,34 @@ export function ReglagesCv({ surEnregistrement }: { surEnregistrement: () => voi
       .catch(() => toast.error("Erreur de chargement des réglages du CV"));
   }, []);
 
-  async function enregistrer(partiel: Partial<Reglages>, message: string) {
-    if (!reglages) return;
+  /** Enregistre un reglage ; vrai si l'API l'a accepte. */
+  async function enregistrer(partiel: Partial<Reglages>, message: string): Promise<boolean> {
+    if (!reglages) return false;
     setSaving(true);
     try {
       await updateSingleton("site-settings", partiel);
       setReglages({ ...reglages, ...partiel });
       toast.success(message);
       surEnregistrement();
+      return true;
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Erreur d'enregistrement");
+      return false;
     } finally {
       setSaving(false);
     }
   }
+
+  // Arrivee par le bouton « Parametrage » de la liste des projets : la page
+  // defile jusqu'aux limites une fois les reglages affiches (l'ancre n'existe
+  // pas encore quand le navigateur la cherche).
+  const charge = reglages !== null;
+  useEffect(() => {
+    if (!charge || window.location.hash !== "#limites-projets") return;
+    const bloc = document.getElementById("limites-projets");
+    bloc?.scrollIntoView({ block: "start" });
+    document.getElementById("cv-resume-max")?.focus({ preventScroll: true });
+  }, [charge]);
 
   if (!reglages) return null;
 
@@ -164,6 +188,36 @@ export function ReglagesCv({ surEnregistrement }: { surEnregistrement: () => voi
           Ajoutée aux coordonnées du CV, en lien. Vide : ni lien ni QR code.
         </p>
       </form>
+
+      {/* Les limites de saisie des projets : la liste des projets y renvoie
+          par son bouton « Paramétrage » (#limites-projets). */}
+      <fieldset id="limites-projets" className="space-y-4 scroll-mt-6">
+        <legend className="text-sm font-medium mb-1">Limites de saisie des projets</legend>
+        <ChampLimite
+          id="cv-resume-max"
+          libelle="Description pour le CV"
+          aide={`La « Description pour le CV » de chaque projet, en français comme en anglais. Entre ${RESUME_CV_MIN} et ${RESUME_CV_MAX} ; ${RESUME_CV_DEFAUT} par défaut.`}
+          valeur={reglages.cvResumeMax}
+          min={RESUME_CV_MIN}
+          max={RESUME_CV_MAX}
+          pas={10}
+          desactive={saving}
+          enregistrer={(v) => enregistrer({ cvResumeMax: v }, `Description pour le CV limitée à ${v} caractères`)}
+          depasse={(p, v) => (p.cvSummary?.trim().length ?? 0) > v || (p.cvSummaryEn?.trim().length ?? 0) > v}
+        />
+        <ChampLimite
+          id="cv-missions-max"
+          libelle="Missions d'un projet"
+          aide={`Toutes les missions d'un projet ensemble, lignes comprises, en français comme en anglais. Entre ${MISSIONS_CV_MIN} et ${MISSIONS_CV_MAX} ; ${MISSIONS_CV_DEFAUT} par défaut.`}
+          valeur={reglages.cvMissionsMax}
+          min={MISSIONS_CV_MIN}
+          max={MISSIONS_CV_MAX}
+          pas={100}
+          desactive={saving}
+          enregistrer={(v) => enregistrer({ cvMissionsMax: v }, `Missions limitées à ${v} caractères`)}
+          depasse={(p, v) => (p.missions?.trim().length ?? 0) > v || (p.missionsEn?.trim().length ?? 0) > v}
+        />
+      </fieldset>
 
       <fieldset className="text-sm">
         <legend className="font-medium mb-1">Présentation des projets</legend>
@@ -390,5 +444,82 @@ export function ReglagesCv({ surEnregistrement }: { surEnregistrement: () => voi
         <TelechargementCv />
       </div>
     </fieldset>
+  );
+}
+
+/**
+ * Une limite de longueur, enregistree par son bouton. Apres l'enregistrement,
+ * les projets deja saisis qui la depassent sont signales : ils ne sont pas
+ * coupes, mais devront etre raccourcis avant leur prochain enregistrement.
+ */
+function ChampLimite({
+  id,
+  libelle,
+  aide,
+  valeur,
+  min,
+  max,
+  pas,
+  desactive,
+  enregistrer,
+  depasse,
+}: {
+  id: string;
+  libelle: string;
+  aide: string;
+  valeur: number;
+  min: number;
+  max: number;
+  pas: number;
+  desactive: boolean;
+  enregistrer: (v: number) => Promise<boolean>;
+  depasse: (p: ProjectRawDto, v: number) => boolean;
+}) {
+  const [saisie, setSaisie] = useState(String(valeur));
+  return (
+    <form
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const v = Number(saisie);
+        if (!Number.isInteger(v) || v < min || v > max) {
+          toast.error(`La limite doit être un nombre entier entre ${min} et ${max}`);
+          return;
+        }
+        if (!(await enregistrer(v))) return;
+        const projets = await fetchEntities<ProjectRawDto>("projects").catch(() => []);
+        const trop = projets.filter((p) => depasse(p, v));
+        if (trop.length)
+          toast.warning(
+            `${trop.length} projet${trop.length > 1 ? "s dépassent" : " dépasse"} cette limite : ${trop.map((p) => p.name).join(", ")}. À raccourcir avant leur prochain enregistrement.`,
+            { duration: 10000 },
+          );
+      }}
+    >
+      <label htmlFor={id} className="block text-sm font-medium mb-1">
+        {libelle}
+      </label>
+      <div className="flex gap-2 items-center">
+        <input
+          id={id}
+          type="number"
+          inputMode="numeric"
+          min={min}
+          max={max}
+          step={pas}
+          value={saisie}
+          onChange={(e) => setSaisie(e.target.value)}
+          className="w-28 px-3 py-2 border border-border rounded-md text-sm tabular-nums"
+        />
+        <span className="text-sm text-muted-foreground">caractères au plus</span>
+        <button
+          type="submit"
+          disabled={desactive || saisie === String(valeur)}
+          className="ml-auto px-4 py-2 rounded-md bg-primary text-primary-foreground text-sm hover:bg-primary/90 disabled:opacity-50"
+        >
+          Enregistrer
+        </button>
+      </div>
+      <p className="text-xs text-muted-foreground mt-1">{aide}</p>
+    </form>
   );
 }

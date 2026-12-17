@@ -26,7 +26,7 @@ export default function ProjectsPage() {
 
   return (
     <div>
-      <PageHeader title="Projets" addHref="/projects/new" />
+      <PageHeader title="Projets" addHref="/projects/new" reglagesHref="/cv-sections#limites-projets" />
       <table className="w-full text-sm"><thead><tr className="border-b border-border text-left"><th className="py-3 px-2">Nom</th><th className="py-3 px-2">Technologies</th><th className="py-3 px-2">En ligne</th><th className="py-3 px-2">Démo</th><th className="py-3 px-2 text-right">Actions</th></tr></thead>
         <tbody>{items.map((item) => (
           <tr key={item.id} className="border-b border-border">

@@ -2,6 +2,7 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { CreateProjectDto } from './create-project.dto';
 import { UpdateProjectDto } from './update-project.dto';
+import { MISSIONS_CV_MAX, RESUME_CV_MAX } from '../limite-resume';
 
 /**
  * Les deux adresses d'un projet sont DISTINCTES et toutes deux validees :
@@ -115,8 +116,9 @@ describe('UpdateProjectDto herite des deux adresses', () => {
 });
 
 describe('la breve description du CV', () => {
-  it('accepte 300 caracteres, en francais comme en anglais', async () => {
-    const texte = 'x'.repeat(300);
+  // La limite reglee est verifiee par le service ; le DTO pose le plafond.
+  it('accepte le plafond, en francais comme en anglais', async () => {
+    const texte = 'x'.repeat(RESUME_CV_MAX);
     expect(
       await erreursSur(CreateProjectDto, {
         name: 'P',
@@ -126,8 +128,8 @@ describe('la breve description du CV', () => {
     ).toEqual([]);
   });
 
-  it('refuse le 301e caractere', async () => {
-    const texte = 'x'.repeat(301);
+  it('refuse un caractere de plus que le plafond', async () => {
+    const texte = 'x'.repeat(RESUME_CV_MAX + 1);
     expect(
       await erreursSur(CreateProjectDto, {
         name: 'P',
@@ -150,8 +152,8 @@ describe('les missions', () => {
     );
   });
 
-  it('refusent plus de 3000 caracteres', async () => {
-    const texte = 'x'.repeat(3001);
+  it('refusent plus que le plafond', async () => {
+    const texte = 'x'.repeat(MISSIONS_CV_MAX + 1);
     expect(
       await erreursSur(CreateProjectDto, {
         name: 'P',

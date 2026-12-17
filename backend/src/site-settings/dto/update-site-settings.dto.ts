@@ -2,6 +2,12 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { MOTIF_SECTION_MASQUABLE } from '../../cv-generator/ordre-sections';
 import {
+  MISSIONS_CV_MAX,
+  MISSIONS_CV_MIN,
+  RESUME_CV_MAX,
+  RESUME_CV_MIN,
+} from '../../projects/limite-resume';
+import {
   IsArray,
   IsBoolean,
   IsDateString,
@@ -120,6 +126,28 @@ export class UpdateSiteSettingsDto {
   @IsOptional()
   @IsBoolean()
   cvProjetsParAnnee?: boolean;
+
+  @ApiPropertyOptional({
+    description: 'Longueur maximale de la description des projets pour le CV',
+    minimum: RESUME_CV_MIN,
+    maximum: RESUME_CV_MAX,
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(RESUME_CV_MIN)
+  @Max(RESUME_CV_MAX)
+  cvResumeMax?: number;
+
+  @ApiPropertyOptional({
+    description: "Longueur maximale des missions d'un projet",
+    minimum: MISSIONS_CV_MIN,
+    maximum: MISSIONS_CV_MAX,
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(MISSIONS_CV_MIN)
+  @Max(MISSIONS_CV_MAX)
+  cvMissionsMax?: number;
 
   @ApiPropertyOptional({
     description: 'Les missions de chaque projet, en sous-puces dans le CV',

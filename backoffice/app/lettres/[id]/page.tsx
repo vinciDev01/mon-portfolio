@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { toast } from "sonner";
 import { fetchEntity, updateEntity } from "@/lib/api";
 import { aUneLettre } from "@/lib/lettre";
+import { useGardeSaisie } from "@/lib/garde-saisie";
 import { ApercuLettre, type BrouillonLettre } from "@/components/apercu-lettre";
 import { IconeFormat, telechargerCv } from "@/components/telechargement-cv";
 import type { CvVersionDto } from "@portfolio/shared-types";
@@ -105,6 +106,9 @@ export default function EditeurLettrePage() {
     return () => window.removeEventListener("beforeunload", avertir);
   }, [modifie]);
 
+  // Le menu de gauche attend l'enregistrement de la lettre.
+  useGardeSaisie(modifie, version ? `La lettre de ${version.nom}` : "La lettre", sauvegarder);
+
   if (loading) return <p>Chargement...</p>;
   if (!version || !saisie || !brouillon) return <p>Version introuvable.</p>;
 
@@ -117,7 +121,12 @@ export default function EditeurLettrePage() {
 
   async function enregistrer(e: React.FormEvent) {
     e.preventDefault();
-    if (!brouillon || !version) return;
+    await sauvegarder();
+  }
+
+  /** Enregistre la lettre ; vrai si l'API l'a acceptee. */
+  async function sauvegarder(): Promise<boolean> {
+    if (!brouillon || !version) return false;
     setSaving(true);
     try {
       const v = await updateEntity<CvVersionDto>("cv-versions", id, {
@@ -130,8 +139,10 @@ export default function EditeurLettrePage() {
       enregistre.current = JSON.stringify(brouillon);
       setVersion(v);
       toast.success("Lettre enregistrée");
+      return true;
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Erreur");
+      return false;
     } finally {
       setSaving(false);
     }

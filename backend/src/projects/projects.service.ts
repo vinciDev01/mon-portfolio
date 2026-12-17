@@ -1,9 +1,19 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateProjectDto } from './dto/create-project.dto';
 import { UpdateProjectDto } from './dto/update-project.dto';
 import { datesDuProjet } from './dates';
+import {
+  MISSIONS_CV_DEFAUT,
+  missionsTropLongues,
+  RESUME_CV_DEFAUT,
+  resumesTropLongs,
+} from './limite-resume';
 
 const projectInclude = {
   technologies: {
@@ -34,7 +44,31 @@ export class ProjectsService {
     return record;
   }
 
+  /** Refuse une description pour le CV ou des missions plus longues que
+   *  les reglages du CV. */
+  private async verifierLongueurs(dto: UpdateProjectDto) {
+    const reglages = await this.prisma.siteSettings.findFirst({
+      select: { cvResumeMax: true, cvMissionsMax: true },
+    });
+    const langue = (c: string) => (c.endsWith('En') ? 'anglais' : 'francais');
+    const limiteResume = reglages?.cvResumeMax ?? RESUME_CV_DEFAUT;
+    const resumes = resumesTropLongs(dto, limiteResume);
+    if (resumes.length) {
+      throw new BadRequestException(
+        `La description pour le CV (${resumes.map(langue).join(', ')}) depasse ${limiteResume} caracteres, la limite reglee dans les reglages du CV.`,
+      );
+    }
+    const limiteMissions = reglages?.cvMissionsMax ?? MISSIONS_CV_DEFAUT;
+    const missions = missionsTropLongues(dto, limiteMissions);
+    if (missions.length) {
+      throw new BadRequestException(
+        `Les missions (${missions.map(langue).join(', ')}) depassent ${limiteMissions} caracteres, la limite reglee dans les reglages du CV.`,
+      );
+    }
+  }
+
   async create(dto: CreateProjectDto) {
+    await this.verifierLongueurs(dto);
     const { technologyIds, collaborators, ...projectData } = dto;
 
     return this.prisma.project.create({
@@ -56,6 +90,7 @@ export class ProjectsService {
 
   async update(id: string, dto: UpdateProjectDto) {
     await this.findOne(id);
+    await this.verifierLongueurs(dto);
 
     const { technologyIds, collaborators, ...projectData } = dto;
 

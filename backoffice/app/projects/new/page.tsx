@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createEntity, fetchEntities } from "@/lib/api";
 import { ChampsMissions } from "@/components/champs-missions";
 import { ImageUpload } from "@/components/image-upload";
+import { useLimitesProjet } from "@/lib/limite-resume";
 import { toast } from "sonner";
 import type { ExperienceDto, TechnologyDto } from "@portfolio/shared-types";
 
@@ -30,6 +31,9 @@ export default function NewProjectPage() {
   const [cvSummary, setCvSummary] = useState("");
   const [descriptionEn, setDescriptionEn] = useState("");
   const [cvSummaryEn, setCvSummaryEn] = useState("");
+  // La longueur reglee dans les reglages du CV.
+  const limites = useLimitesProjet();
+  const limiteResume = limites.resume;
   const [missions, setMissions] = useState("");
   const [missionsEn, setMissionsEn] = useState("");
   const [photo1Path, setPhoto1Path] = useState<string | null>(null);
@@ -150,13 +154,15 @@ export default function NewProjectPage() {
             value={cvSummary}
             onChange={(e) => setCvSummary(e.target.value)}
             rows={2}
-            maxLength={300}
+            maxLength={limiteResume}
             placeholder="Ex : Digitalisation des institutions de microfinance"
             className="w-full px-3 py-2 border border-border rounded-md text-sm"
           />
           <p className="text-xs text-muted-foreground mt-1">
             Une phrase courte, reprise telle quelle dans le CV. Vide : le CV prend le début de la description.{" "}
-            <span className="tabular-nums">{cvSummary.length}/300</span>
+            <span className={`tabular-nums ${cvSummary.trim().length > limiteResume ? "text-destructive font-medium" : ""}`}>
+              {cvSummary.length}/{limiteResume}
+            </span>
           </p>
         </div>
         <div>
@@ -176,13 +182,15 @@ export default function NewProjectPage() {
             value={cvSummaryEn}
             onChange={(e) => setCvSummaryEn(e.target.value)}
             rows={2}
-            maxLength={300}
+            maxLength={limiteResume}
             placeholder="Ex : Digitalisation of microfinance institutions"
             className="w-full px-3 py-2 border border-border rounded-md text-sm"
           />
           <p className="text-xs text-muted-foreground mt-1">
             Pour le CV en anglais. Vides : les textes français sont repris.{" "}
-            <span className="tabular-nums">{cvSummaryEn.length}/300</span>
+            <span className={`tabular-nums ${cvSummaryEn.trim().length > limiteResume ? "text-destructive font-medium" : ""}`}>
+              {cvSummaryEn.length}/{limiteResume}
+            </span>
           </p>
         </div>
         <ChampsMissions
@@ -190,6 +198,7 @@ export default function NewProjectPage() {
           missionsEn={missionsEn}
           onMissions={setMissions}
           onMissionsEn={setMissionsEn}
+          limite={limites.missions}
         />
         <div className="grid grid-cols-2 gap-4">
           <ImageUpload

@@ -35,6 +35,7 @@ import {
 import { cn } from "@/lib/utils";
 import { removeToken } from "@/lib/auth";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { gardeActive } from "@/lib/garde-saisie";
 
 type Item = { href: string; label: string; icone: IconSvgElement };
 
@@ -111,16 +112,20 @@ function Lien({
   pathname,
   retrait = false,
   replie,
+  surClic,
 }: {
   item: Item;
   pathname: string;
   retrait?: boolean;
   replie: boolean;
+  /** Appele avant la navigation : peut l'empecher (saisie non enregistree). */
+  surClic: (e: React.MouseEvent<HTMLAnchorElement>, href: string) => void;
 }) {
   const actif = estActif(item.href, pathname);
   return (
     <Link
       href={item.href}
+      onClick={(e) => surClic(e, item.href)}
       aria-current={actif ? "page" : undefined}
       // Replie, le libelle reste lu par les lecteurs d'ecran et s'affiche au survol.
       title={replie ? item.label : undefined}
@@ -157,6 +162,36 @@ export function SidebarNav() {
   // menu, ferait perdre une saisie en cours.
   const [confirmerSortie, setConfirmerSortie] = useState(false);
 
+  // Une saisie non enregistree sur la page ouverte : le lien du menu attend
+  // son enregistrement, demande dans une fenetre.
+  const [cible, setCible] = useState<string | null>(null);
+  const [enregistrement, setEnregistrement] = useState(false);
+  const gardeCible = cible ? gardeActive() : null;
+
+  function surClic(e: React.MouseEvent<HTMLAnchorElement>, href: string) {
+    // Ctrl/Cmd-clic, clic du milieu : un nouvel onglet, la saisie reste ici.
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    if (!gardeActive()) return;
+    e.preventDefault();
+    setCible(href);
+  }
+
+  async function enregistrerPuisAller() {
+    const garde = gardeActive();
+    const href = cible;
+    if (!href) return;
+    if (!garde) {
+      setCible(null);
+      router.push(href);
+      return;
+    }
+    setEnregistrement(true);
+    const ok = await garde.enregistrer();
+    setEnregistrement(false);
+    setCible(null);
+    if (ok) router.push(href);
+  }
+
   function handleLogout() {
     removeToken();
     router.replace("/login");
@@ -191,7 +226,7 @@ export function SidebarNav() {
       </div>
       <nav className="flex flex-col gap-1 flex-1 min-h-0 overflow-y-auto">
         {avantSections.map((item) => (
-          <Lien key={item.href} item={item} pathname={pathname} replie={replie} />
+          <Lien key={item.href} item={item} pathname={pathname} replie={replie} surClic={surClic} />
         ))}
         <button
           type="button"
@@ -219,11 +254,11 @@ export function SidebarNav() {
           className={cn("flex flex-col gap-1", replie && "border-y border-border py-1")}
         >
           {sections.map((item) => (
-            <Lien key={item.href} item={item} pathname={pathname} retrait replie={replie} />
+            <Lien key={item.href} item={item} pathname={pathname} retrait replie={replie} surClic={surClic} />
           ))}
         </div>
         {apresSections.map((item) => (
-          <Lien key={item.href} item={item} pathname={pathname} replie={replie} />
+          <Lien key={item.href} item={item} pathname={pathname} replie={replie} surClic={surClic} />
         ))}
       </nav>
       <div className="mt-3 pt-3 border-t border-border">
@@ -239,6 +274,14 @@ export function SidebarNav() {
           <span className={cn(replie && "sr-only")}>Déconnexion</span>
         </button>
       </div>
+      <ConfirmDialog
+        open={cible !== null}
+        title="Modifications non enregistrées"
+        message={`« ${gardeCible?.nom || "Cette page"} » a des modifications non enregistrées. Enregistrez-les pour quitter la page.`}
+        confirmLabel={enregistrement ? "Enregistrement…" : "Enregistrer et continuer"}
+        onConfirm={enregistrerPuisAller}
+        onCancel={() => setCible(null)}
+      />
       <ConfirmDialog
         open={confirmerSortie}
         title="Se déconnecter ?"

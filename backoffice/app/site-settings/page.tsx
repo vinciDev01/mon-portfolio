@@ -13,6 +13,8 @@ import type { SiteSettingsDto } from "@portfolio/shared-types";
 const GERES_AILLEURS = [
   "id",
   "cvFontFamily",
+  "cvResumeMax",
+  "cvMissionsMax",
   "cvAfficherMissions",
   "siteUrl",
   "cvAfficherQr",

@@ -12,6 +12,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { CreateCollaboratorDto } from './create-collaborator.dto';
+import { MISSIONS_CV_MAX, RESUME_CV_MAX } from '../limite-resume';
 
 export class CreateProjectDto {
   @ApiProperty()
@@ -27,11 +28,11 @@ export class CreateProjectDto {
     description:
       'Breve description pour le CV ; vide : le debut de la description',
     nullable: true,
-    maxLength: 300,
+    maxLength: RESUME_CV_MAX,
   })
   @IsOptional()
   @IsString()
-  @MaxLength(300)
+  @MaxLength(RESUME_CV_MAX)
   cvSummary?: string | null;
 
   @ApiPropertyOptional()
@@ -135,26 +136,26 @@ export class CreateProjectDto {
   })
   @IsOptional()
   @IsString()
-  @MaxLength(300)
+  @MaxLength(RESUME_CV_MAX)
   cvSummaryEn?: string | null;
 
   @ApiPropertyOptional({
     description: 'Mes missions sur le projet, une par ligne, pour le CV',
     nullable: true,
-    maxLength: 3000,
+    maxLength: MISSIONS_CV_MAX,
   })
   @IsOptional()
   @IsString()
-  @MaxLength(3000)
+  @MaxLength(MISSIONS_CV_MAX)
   missions?: string | null;
 
   @ApiPropertyOptional({
     description: 'Version anglaise, pour le CV en anglais ; vide : le francais',
     nullable: true,
-    maxLength: 3000,
+    maxLength: MISSIONS_CV_MAX,
   })
   @IsOptional()
   @IsString()
-  @MaxLength(3000)
+  @MaxLength(MISSIONS_CV_MAX)
   missionsEn?: string | null;
 }

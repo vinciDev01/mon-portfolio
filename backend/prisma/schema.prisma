@@ -101,6 +101,10 @@ model SiteSettings {
   /// Les projets du CV avec leurs annees, du plus recent au plus ancien ;
   /// faux : tels quels, dans l'ordre du backoffice.
   cvProjetsParAnnee  Boolean   @default(false) @map("cv_projets_par_annee")
+  /// La longueur maximale de la description des projets pour le CV.
+  cvResumeMax        Int       @default(300) @map("cv_resume_max")
+  /// La longueur maximale des missions d'un projet, toutes lignes comprises.
+  cvMissionsMax      Int       @default(3000) @map("cv_missions_max")
   /// Les missions de chaque projet, en sous-puces sous le projet dans le CV.
   cvAfficherMissions Boolean   @default(true) @map("cv_afficher_missions")
   /// L'en-tete des lettres de motivation, commun a toutes : une ligne par

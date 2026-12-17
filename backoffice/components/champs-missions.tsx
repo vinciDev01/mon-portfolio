@@ -1,8 +1,5 @@
 "use client";
 
-/** La limite de l'API, par langue. */
-const MAX = 3000;
-
 const champ = "w-full px-3 py-2 border border-border rounded-md text-sm";
 
 /** Les missions saisies, sans ligne vide : ce que le CV affichera. */
@@ -21,11 +18,14 @@ export function ChampsMissions({
   missionsEn,
   onMissions,
   onMissionsEn,
+  limite,
 }: {
   missions: string;
   missionsEn: string;
   onMissions: (v: string) => void;
   onMissionsEn: (v: string) => void;
+  /** La longueur maximale, par langue, reglee dans les reglages du CV. */
+  limite: number;
 }) {
   const n = compter(missions);
   return (
@@ -40,14 +40,17 @@ export function ChampsMissions({
           value={missions}
           onChange={(e) => onMissions(e.target.value)}
           rows={5}
-          maxLength={MAX}
+          maxLength={limite}
           placeholder={"Une mission par ligne. Ex :\nConception du schéma de base de données\nDéveloppement de l'API de vérification des attestations"}
           className={champ}
         />
         <p className="text-xs text-muted-foreground mt-1">
           Ce que vous avez fait vous-même, une mission par ligne : le CV les affiche en sous-puces sous le projet.{" "}
           <span className="tabular-nums">
-            {n} mission{n > 1 ? "s" : ""} · {missions.length}/{MAX}
+            {n} mission{n > 1 ? "s" : ""} ·{" "}
+            <span className={missions.trim().length > limite ? "text-destructive font-medium" : undefined}>
+              {missions.length}/{limite}
+            </span>
           </span>
         </p>
       </div>
@@ -60,14 +63,14 @@ export function ChampsMissions({
           value={missionsEn}
           onChange={(e) => onMissionsEn(e.target.value)}
           rows={4}
-          maxLength={MAX}
+          maxLength={limite}
           placeholder={"Ex :\nDatabase schema design"}
           className={champ}
         />
         <p className="text-xs text-muted-foreground mt-1">
           Pour le CV en anglais. Vide : les missions en français sont reprises.{" "}
-          <span className="tabular-nums">
-            {missionsEn.length}/{MAX}
+          <span className={`tabular-nums ${missionsEn.trim().length > limite ? "text-destructive font-medium" : ""}`}>
+            {missionsEn.length}/{limite}
           </span>
         </p>
       </div>

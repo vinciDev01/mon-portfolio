@@ -8,6 +8,7 @@ import {
   IsUrl,
   Min,
 } from 'class-validator';
+import { CheminFichier } from '../../upload/chemin-fichier';
 
 export class CreateCertificationDto {
   @ApiProperty()
@@ -16,7 +17,7 @@ export class CreateCertificationDto {
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsString()
+  @CheminFichier()
   imagePath?: string;
 
   @ApiProperty({ description: 'ID of the related Organization' })

@@ -1,5 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsEmail, IsOptional, IsString, IsUrl } from 'class-validator';
+import { CheminFichier } from '../../upload/chemin-fichier';
 
 export class UpdatePersonalInfoDto {
   @ApiPropertyOptional()
@@ -34,7 +35,7 @@ export class UpdatePersonalInfoDto {
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsString()
+  @CheminFichier()
   avatarPath?: string;
 
   @ApiPropertyOptional()

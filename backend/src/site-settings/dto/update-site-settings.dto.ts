@@ -22,16 +22,17 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
+import { CheminFichier } from '../../upload/chemin-fichier';
 
 export class UpdateSiteSettingsDto {
   @ApiPropertyOptional()
   @IsOptional()
-  @IsString()
+  @CheminFichier()
   faviconPath?: string;
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsString()
+  @CheminFichier()
   logoPath?: string;
 
   @ApiPropertyOptional({ example: '#131518' })
@@ -71,7 +72,7 @@ export class UpdateSiteSettingsDto {
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsString()
+  @CheminFichier()
   cvFilePath?: string;
 
   @ApiPropertyOptional()
@@ -193,7 +194,7 @@ export class UpdateSiteSettingsDto {
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsString()
+  @CheminFichier()
   seoImagePath?: string;
 
   @ApiPropertyOptional()

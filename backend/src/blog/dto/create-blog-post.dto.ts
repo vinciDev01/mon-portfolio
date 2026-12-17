@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsBoolean, IsInt, IsOptional, IsString, Min } from 'class-validator';
+import { CheminFichier } from '../../upload/chemin-fichier';
 
 export class CreateBlogPostDto {
   @ApiProperty({ description: 'Title of the blog post' })
@@ -13,7 +14,7 @@ export class CreateBlogPostDto {
 
   @ApiPropertyOptional({ description: 'Relative path to the cover image' })
   @IsOptional()
-  @IsString()
+  @CheminFichier()
   coverImagePath?: string;
 
   @ApiProperty({ description: 'Full HTML/markdown content of the post' })

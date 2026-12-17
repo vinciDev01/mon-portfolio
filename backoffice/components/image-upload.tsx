@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { uploadFile, getFileUrl } from "@/lib/api";
+import { getFileUrl, importerImageUrl, uploadFile } from "@/lib/api";
 import { toast } from "sonner";
 import { ZoneDepot } from "@/components/zone-depot";
 
@@ -13,21 +13,21 @@ interface ImageUploadProps {
   label?: string;
 }
 
-function isExternalUrl(path: string | null): boolean {
-  if (!path) return false;
-  return path.startsWith("http://") || path.startsWith("https://");
-}
-
 export function ImageUpload({ currentPath, category, onUpload, label = "Image" }: ImageUploadProps) {
   const [preview, setPreview] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
-  const [urlValue, setUrlValue] = useState(isExternalUrl(currentPath) ? currentPath ?? "" : "");
-  const [urlError, setUrlError] = useState(false);
+  // L'URL collee n'est jamais chargee par ce navigateur : le serveur la
+  // telecharge (« Importer ») et seul le fichier stocke est montre. Ainsi le
+  // site tiers ne voit ni l'administrateur ni, plus tard, les visiteurs.
+  const [urlValue, setUrlValue] = useState("");
+  const [urlError, setUrlError] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
 
   const displayUrl = preview || getFileUrl(currentPath);
+  const occupe = uploading || importing;
 
   async function handleFile(file: File) {
-    setUrlError(false);
+    setUrlError(null);
     setPreview(URL.createObjectURL(file));
     setUploading(true);
 
@@ -35,7 +35,7 @@ export function ImageUpload({ currentPath, category, onUpload, label = "Image" }
       const path = await uploadFile(file, category);
       onUpload(path);
       setUrlValue("");
-      toast.success("Fichier uploade");
+      toast.success("Image téléversée");
     } catch {
       toast.error("Erreur lors de l'upload");
       setPreview(null);
@@ -44,19 +44,25 @@ export function ImageUpload({ currentPath, category, onUpload, label = "Image" }
     }
   }
 
-  function handleUrlChange(value: string) {
-    setUrlValue(value);
-    setUrlError(false);
-
-    if (!value.trim()) {
-      setPreview(null);
+  async function importer() {
+    const url = urlValue.trim();
+    if (!url) return;
+    if (!url.startsWith("https://")) {
+      setUrlError("L'URL doit commencer par https://");
       return;
     }
-
-    // Live preview if it looks like a URL
-    if (value.startsWith("http://") || value.startsWith("https://")) {
-      setPreview(value.trim());
-      onUpload(value.trim());
+    setUrlError(null);
+    setImporting(true);
+    try {
+      const path = await importerImageUrl(url, category);
+      setPreview(null);
+      onUpload(path);
+      setUrlValue("");
+      toast.success("Image importée et optimisée");
+    } catch (err) {
+      setUrlError(err instanceof Error ? err.message : "Import impossible");
+    } finally {
+      setImporting(false);
     }
   }
 
@@ -65,14 +71,8 @@ export function ImageUpload({ currentPath, category, onUpload, label = "Image" }
   function retirer() {
     setPreview(null);
     setUrlValue("");
-    setUrlError(false);
+    setUrlError(null);
     onUpload(null);
-  }
-
-  function handleImageError() {
-    if (urlValue && preview === urlValue) {
-      setUrlError(true);
-    }
   }
 
   return (
@@ -81,45 +81,66 @@ export function ImageUpload({ currentPath, category, onUpload, label = "Image" }
       <ZoneDepot
         label={label}
         accept="image/*"
-        envoi={uploading}
+        envoi={occupe}
         onFichier={(f) => void handleFile(f)}
         refus="Seules les images sont acceptées"
-        rempli={Boolean(displayUrl && !urlError)}
+        rempli={Boolean(displayUrl)}
         apercu={
-          displayUrl && !urlError ? (
+          displayUrl ? (
             <img
               src={displayUrl}
               alt=""
               className="h-20 w-20 shrink-0 rounded-md border border-border object-contain bg-muted/40"
-              onError={handleImageError}
             />
           ) : undefined
         }
-        titre={
-          urlError
-            ? "Image introuvable"
-            : displayUrl
-              ? "Image en place"
-              : "Glissez une image ici ou cliquez pour choisir"
-        }
-        detail={displayUrl && !urlError ? "Cliquez ou glissez une autre image pour la remplacer" : "Elle sera convertie en WebP"}
+        titre={displayUrl ? "Image en place" : "Glissez une image ici ou cliquez pour choisir"}
+        detail={displayUrl ? "Cliquez ou glissez une autre image pour la remplacer" : "Elle sera optimisée et convertie en WebP"}
       />
 
-      {/* URL input - always visible */}
+      {/* Ou une URL, importee par le serveur. Pas de <form> : le composant
+          vit souvent dans le formulaire de la page. */}
       <div className="mt-2">
-        <input
-          type="url"
-          value={urlValue}
-          onChange={(e) => handleUrlChange(e.target.value)}
-          placeholder="Ou coller une URL d'image (ex: https://...)"
-          className={`w-full px-3 py-1.5 border rounded-md text-sm ${urlError ? "border-red-400" : "border-border"}`}
-        />
-        {urlError && (
-          <p className="text-xs text-red-500 mt-0.5">URL invalide ou image inaccessible</p>
+        <div className="flex gap-2">
+          <input
+            type="url"
+            value={urlValue}
+            onChange={(e) => {
+              setUrlValue(e.target.value);
+              setUrlError(null);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                void importer();
+              }
+            }}
+            disabled={occupe}
+            aria-invalid={urlError ? true : undefined}
+            placeholder="Ou coller l'URL d'une image (https://...)"
+            className={`flex-1 min-w-0 px-3 py-1.5 border rounded-md text-sm ${urlError ? "border-red-400" : "border-border"}`}
+          />
+          <button
+            type="button"
+            onClick={() => void importer()}
+            disabled={occupe || !urlValue.trim()}
+            className="shrink-0 px-3 py-1.5 rounded-md border border-border text-sm hover:bg-accent disabled:opacity-50"
+          >
+            {importing ? "Import…" : "Importer"}
+          </button>
+        </div>
+        {urlError ? (
+          <p role="alert" className="text-xs text-red-500 mt-0.5">
+            {urlError}
+          </p>
+        ) : (
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Le serveur télécharge l&apos;image une fois et la garde : l&apos;adresse d&apos;origine n&apos;est pas conservée.
+          </p>
         )}
       </div>
 
-      {(currentPath || preview) && !uploading && (
+      {(currentPath || preview) && !occupe && (
         <button
           type="button"
           onClick={retirer}

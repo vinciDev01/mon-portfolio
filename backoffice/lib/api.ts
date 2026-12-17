@@ -137,3 +137,23 @@ export async function uploadFile(file: File, category: string): Promise<string> 
   const result = await res.json();
   return result.path;
 }
+
+/**
+ * Fait importer par le serveur l'image d'une URL HTTPS : il la telecharge une
+ * fois, l'optimise et la stocke. Rend le chemin local ; l'URL n'est gardee
+ * nulle part. Le message d'erreur du serveur (« Adresse interne refusee »,
+ * « Image trop lourde »...) est rendu tel quel.
+ */
+export async function importerImageUrl(url: string, category: string): Promise<string> {
+  const res = await appelerApi(`/api/upload/url`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ url, category }),
+  });
+  if (!res.ok) {
+    const corps = await res.json().catch(() => null);
+    const message = Array.isArray(corps?.message) ? corps.message.join(", ") : corps?.message;
+    throw new Error(message || "Import impossible");
+  }
+  return (await res.json()).path;
+}

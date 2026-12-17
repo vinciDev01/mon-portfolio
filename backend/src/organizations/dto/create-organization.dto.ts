@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsInt, IsOptional, IsString, IsUrl, Min } from 'class-validator';
+import { CheminFichier } from '../../upload/chemin-fichier';
 
 export class CreateOrganizationDto {
   @ApiProperty()
@@ -9,7 +10,7 @@ export class CreateOrganizationDto {
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsString()
+  @CheminFichier()
   logoPath?: string;
 
   @ApiPropertyOptional()

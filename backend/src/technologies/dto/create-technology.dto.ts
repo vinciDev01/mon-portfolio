@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsBoolean, IsInt, IsOptional, IsString, Min } from 'class-validator';
+import { CheminFichier } from '../../upload/chemin-fichier';
 
 export class CreateTechnologyDto {
   @ApiProperty()
@@ -9,11 +10,12 @@ export class CreateTechnologyDto {
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsString()
+  @CheminFichier()
   logoPath?: string;
 
   @ApiPropertyOptional({
-    description: 'Identifiant du logo dans le catalogue (« openjdk ») ; null : aucun',
+    description:
+      'Identifiant du logo dans le catalogue (« openjdk ») ; null : aucun',
     nullable: true,
   })
   @IsOptional()

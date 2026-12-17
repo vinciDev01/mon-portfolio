@@ -13,6 +13,7 @@ import {
 } from 'class-validator';
 import { CreateCollaboratorDto } from './create-collaborator.dto';
 import { MISSIONS_CV_MAX, RESUME_CV_MAX } from '../limite-resume';
+import { CheminFichier } from '../../upload/chemin-fichier';
 
 export class CreateProjectDto {
   @ApiProperty()
@@ -37,12 +38,12 @@ export class CreateProjectDto {
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsString()
+  @CheminFichier()
   photo1Path?: string;
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsString()
+  @CheminFichier()
   photo2Path?: string;
 
   /**

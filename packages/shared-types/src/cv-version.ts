@@ -26,6 +26,8 @@ export interface CvVersionDto {
   competenceIds: string[];
   /** Les projets par annee pour cette version ; null : le reglage du CV. */
   projetsParAnnee: boolean | null;
+  /** Les missions des projets dans ce CV ; null : le reglage du CV. */
+  afficherMissions: boolean | null;
   /** La lettre de motivation ; sans texte dans ses sections, la version
    *  n'en a pas. Le destinataire : une ligne par information. */
   lettreDestinataire: string | null;

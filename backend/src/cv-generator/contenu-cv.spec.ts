@@ -8,6 +8,8 @@ import {
   projetCv,
   resumeProjet,
   suiteProjet,
+  texteSousProjet,
+  missionsDe,
 } from './contenu-cv';
 import { ordonnerSections } from './ordre-sections';
 import { CvGeneratorService } from './cv-generator.service';
@@ -382,6 +384,80 @@ describe('projets par annee', () => {
     expect(
       projetCv({ ...p, startDate: null }, false, 'fr', true).periode,
     ).toBeUndefined();
+  });
+
+  it('par annee, la description passe a la ligne, avec sa majuscule', () => {
+    const p = {
+      name: 'OssanFina',
+      description: 'Plateforme de microfinance.',
+      cvSummary: 'digitalisation des institutions de microfinance',
+      startDate: d('2025-09-01'),
+    };
+    // Tel quel : la description suit le nom, en minuscule.
+    expect(projetCv(p).aLaLigne).toBeUndefined();
+    expect(projetCv(p).resume).toBe(
+      'digitalisation des institutions de microfinance',
+    );
+    // Par annee : a la ligne, phrase autonome.
+    const parAnnee = projetCv(p, false, 'fr', true);
+    expect(parAnnee.aLaLigne).toBe(true);
+    expect(parAnnee.resume).toBe(
+      'Digitalisation des institutions de microfinance',
+    );
+    expect(texteSousProjet(parAnnee.resume)).toBe(
+      'Digitalisation des institutions de microfinance.',
+    );
+    expect(texteSousProjet('Fini !')).toBe('Fini !');
+    expect(texteSousProjet(null)).toBe('');
+    // Un projet sans date suit la meme presentation que ses voisins.
+    expect(
+      projetCv({ ...p, startDate: null }, false, 'fr', true).aLaLigne,
+    ).toBe(true);
+  });
+
+  it('decoupe les missions, une par ligne, sans puce ni ligne vide', () => {
+    expect(missionsDe(null)).toEqual([]);
+    expect(missionsDe('  ')).toEqual([]);
+    expect(
+      missionsDe(
+        '- Conception de l API\n\n• Revue de code \n* Tests;\r\nDeploiement',
+      ),
+    ).toEqual(['Conception de l API', 'Revue de code', 'Tests', 'Deploiement']);
+  });
+
+  it('ajoute les missions au projet seulement sur demande, dans sa langue', () => {
+    const p = {
+      name: 'GAD',
+      description: 'Attestations.',
+      missions: 'Conception du schema\nAPI de verification',
+      missionsEn: 'Schema design',
+    };
+    expect(projetCv(p).missions).toBeUndefined();
+    expect(projetCv(p, false, 'fr', false, true).missions).toEqual([
+      'Conception du schema',
+      'API de verification',
+    ]);
+    expect(projetCv(p, false, 'en', false, true).missions).toEqual([
+      'Schema design',
+    ]);
+    // Rien de saisi : pas de liste vide.
+    expect(
+      projetCv({ ...p, missions: null }, false, 'fr', false, true).missions,
+    ).toBeUndefined();
+    // Sous un poste aussi, quand la version le demande.
+    const e = {
+      role: 'Ingenieur',
+      company: 'X',
+      description: null,
+      startDate: d('2025-07-01'),
+      endDate: null,
+      isCurrent: true,
+    };
+    expect(posteDe(e, [p], 'fr', false, true).projets[0].missions).toEqual([
+      'Conception du schema',
+      'API de verification',
+    ]);
+    expect(posteDe(e, [p]).projets[0].missions).toBeUndefined();
   });
 
   it('un poste par annee range ses projets', () => {

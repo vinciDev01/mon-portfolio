@@ -57,6 +57,8 @@ export interface SiteSettingsDto {
   /** Les projets du CV avec leurs annees, du plus recent ; faux : tels
    *  quels. */
   cvProjetsParAnnee: boolean;
+  /** Les missions de chaque projet, en sous-puces sous le projet du CV. */
+  cvAfficherMissions: boolean;
   /** Les sections retirees du CV general : cles de la base et identifiants
    *  des sections libres. Vide : toutes incluses. */
   cvBaseMasquees: string[];

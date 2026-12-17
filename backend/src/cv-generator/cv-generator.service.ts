@@ -39,6 +39,7 @@ import {
   ordonnerParPeriode,
   projetCv,
   suiteProjet,
+  texteSousProjet,
   type ProjetCv,
   lignesFaitA,
 } from './contenu-cv';
@@ -69,6 +70,8 @@ const AVANT_SECTION = 1.1;
 const COLONNE_ETIQUETTE = 108;
 /** Retrait des projets sous leur poste, et place de leur puce. */
 const RETRAIT_PROJET = 16;
+/** Retrait des missions sous leur projet, et place de leur tiret. */
+const RETRAIT_MISSION = 12;
 /** Cote du QR code du portfolio, en tete a droite (environ 2,3 cm). */
 const QR = 66;
 /** Blanc entre l'en-tete et le QR code. */
@@ -149,6 +152,7 @@ export class CvGeneratorService {
         | 'technologieIds'
         | 'competenceIds'
         | 'projetsParAnnee'
+        | 'afficherMissions'
       >
     >,
   ): Promise<DocumentCv> {
@@ -166,6 +170,7 @@ export class CvGeneratorService {
         technologieIds: [],
         competenceIds: [],
         projetsParAnnee: null,
+        afficherMissions: null,
       }),
       ...Object.fromEntries(
         Object.entries(saisie).filter(([, v]) => v !== undefined),
@@ -236,6 +241,8 @@ export class CvGeneratorService {
               cvSummaryEn: true,
               startDate: true,
               endDate: true,
+              missions: true,
+              missionsEn: true,
             },
           },
         },
@@ -269,6 +276,9 @@ export class CvGeneratorService {
     // Les projets avec leurs annees : choix de la version, ou a defaut du CV.
     const parAnnee =
       version?.projetsParAnnee ?? reglages?.cvProjetsParAnnee ?? false;
+    // Les missions des projets : choix de la version, ou a defaut du CV.
+    const missions =
+      version?.afficherMissions ?? reglages?.cvAfficherMissions ?? true;
 
     // Sections alimentees par la base
     const base: (SectionBase & { cle: CleSectionBase })[] = [
@@ -339,7 +349,7 @@ export class CvGeneratorService {
         ),
         // La meme matiere structuree, que les deux rendus dessinent.
         postes: experiences.map((e) =>
-          posteDe(e, garderProjets(e.projects), langue, parAnnee),
+          posteDe(e, garderProjets(e.projects), langue, parAnnee, missions),
         ),
       },
       (() => {
@@ -387,7 +397,7 @@ export class CvGeneratorService {
         projets: (() => {
           const autres = garderProjets(projets).filter((p) => !p.experienceId);
           return (parAnnee ? ordonnerParPeriode(autres) : autres).map((p) =>
-            projetCv(p, true, langue, parAnnee),
+            projetCv(p, true, langue, parAnnee, missions),
           );
         })(),
       },
@@ -526,13 +536,24 @@ export class CvGeneratorService {
 
       const largeur = doc.page.width - 2 * MARGE;
 
+      // Change de page si un bloc de cette hauteur, qui ne doit pas se
+      // couper, depasse le bas de la page. Jamais en haut de page : un bloc
+      // plus haut qu'une page s'y coupera de toute facon.
+      const garderEnsemble = (hauteur: number) => {
+        if (doc.y + hauteur > doc.page.maxY() && doc.y > doc.page.margins.top) {
+          doc.addPage();
+        }
+      };
+
       // Un projet en puce : le nom en gras, puis ce qu'il est.
       const dessinerProjet = (projet: ProjetCv) => {
         doc.moveDown(0.2);
         // Pas la place d'une ligne en bas de page : le projet passe entier a
-        // la page suivante, sinon sa puce resterait seule en bas.
+        // la page suivante, sinon sa puce resterait seule en bas. Par annee,
+        // le nom et la premiere ligne de sa description restent ensemble.
         doc.font(polices.normal).fontSize(CORPS);
-        if (doc.y + doc.currentLineHeight(true) > doc.page.maxY()) {
+        const lignes = projet.aLaLigne && projet.resume ? 2 : 1;
+        if (doc.y + lignes * doc.currentLineHeight(true) > doc.page.maxY()) {
           doc.addPage();
         }
         const y = doc.y;
@@ -549,15 +570,47 @@ export class CvGeneratorService {
           .text(projet.nom, x, y, {
             width: largeurProjet,
             lineGap: INTERLIGNE - 2,
-            continued: Boolean(projet.periode || projet.resume),
+            continued: Boolean(
+              projet.periode || (projet.resume && !projet.aLaLigne),
+            ),
           });
         // Les annees, apres le nom, en caracteres normaux.
         if (projet.periode)
           doc.font(polices.normal).text(` (${projet.periode})`, {
-            continued: Boolean(projet.resume),
+            continued: Boolean(projet.resume && !projet.aLaLigne),
           });
-        if (projet.resume)
-          doc.font(polices.normal).text(suiteProjet(projet.resume, langue));
+        // Par annee, la description passe sous le nom, alignee sur lui ;
+        // sinon elle le suit apres « : ».
+        if (projet.resume) {
+          if (projet.aLaLigne)
+            doc
+              .font(polices.normal)
+              .text(texteSousProjet(projet.resume), x, doc.y, {
+                width: largeurProjet,
+                lineGap: INTERLIGNE - 2,
+              });
+          else
+            doc.font(polices.normal).text(suiteProjet(projet.resume, langue));
+        }
+        // Mes missions, en sous-puces sous le projet : un tiret, le texte
+        // aligne a sa droite. Une mission ne se coupe pas entre deux pages.
+        const xMission = x + RETRAIT_MISSION;
+        const largeurMission = largeurProjet - RETRAIT_MISSION;
+        for (const mission of projet.missions ?? []) {
+          doc.font(polices.normal).fontSize(CORPS).fillColor(ENCRE);
+          garderEnsemble(
+            doc.heightOfString(mission, {
+              width: largeurMission,
+              lineGap: INTERLIGNE - 2,
+            }),
+          );
+          const yMission = doc.y;
+          doc.text('-', x + 2, yMission);
+          doc.text(mission, xMission, yMission, {
+            width: largeurMission,
+            lineGap: INTERLIGNE - 2,
+          });
+        }
       };
 
       // L'en-tete : a gauche le nom, le poste et les coordonnees ; a droite
@@ -647,15 +700,6 @@ export class CvGeneratorService {
       doc.page.margins.right = MARGE;
       doc.x = MARGE;
       doc.y = Math.max(doc.y, basQr) + (qr ? 4 : 0);
-
-      // Change de page si un bloc de cette hauteur, qui ne doit pas se
-      // couper, depasse le bas de la page. Jamais en haut de page : un bloc
-      // plus haut qu'une page s'y coupera de toute facon.
-      const garderEnsemble = (hauteur: number) => {
-        if (doc.y + hauteur > doc.page.maxY() && doc.y > doc.page.margins.top) {
-          doc.addPage();
-        }
-      };
 
       // Sections
       for (const section of sections) {
@@ -909,7 +953,8 @@ export class CvGeneratorService {
       });
 
     // Un projet en puce Word : le nom en gras, puis ce qu'il est.
-    const paragrapheProjet = (projet: ProjetCv) =>
+    // Puis mes missions, en sous-puces (niveau 1).
+    const paragrapheProjet = (projet: ProjetCv): Paragraph[] => [
       new Paragraph({
         bullet: { level: 0 },
         spacing: { after: 40 },
@@ -918,11 +963,28 @@ export class CvGeneratorService {
           ...(projet.periode
             ? [new TextRun({ text: ` (${projet.periode})` })]
             : []),
+          // Par annee, la description passe a la ligne, dans la meme puce.
           ...(projet.resume
-            ? [new TextRun({ text: suiteProjet(projet.resume, langue) })]
+            ? [
+                projet.aLaLigne
+                  ? new TextRun({
+                      text: texteSousProjet(projet.resume),
+                      break: 1,
+                    })
+                  : new TextRun({ text: suiteProjet(projet.resume, langue) }),
+              ]
             : []),
         ],
-      });
+      }),
+      ...(projet.missions ?? []).map(
+        (mission) =>
+          new Paragraph({
+            bullet: { level: 1 },
+            spacing: { after: 20 },
+            children: [new TextRun({ text: mission })],
+          }),
+      ),
+    ];
 
     const corps: Paragraph[] = [
       new Paragraph({
@@ -1004,13 +1066,13 @@ export class CvGeneratorService {
             );
           }
           for (const projet of poste.projets)
-            corps.push(paragrapheProjet(projet));
+            corps.push(...paragrapheProjet(projet));
         }
         continue;
       }
       if (section.projets?.length) {
         for (const projet of section.projets)
-          corps.push(paragrapheProjet(projet));
+          corps.push(...paragrapheProjet(projet));
         continue;
       }
       if (section.paires?.length) {

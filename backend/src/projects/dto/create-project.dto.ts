@@ -24,7 +24,8 @@ export class CreateProjectDto {
   description?: string;
 
   @ApiPropertyOptional({
-    description: 'Breve description pour le CV ; vide : le debut de la description',
+    description:
+      'Breve description pour le CV ; vide : le debut de la description',
     nullable: true,
     maxLength: 300,
   })
@@ -48,7 +49,7 @@ export class CreateProjectDto {
    * jouable. Ce n'est pas le projet lui-meme, voir `projectUrl`.
    */
   @ApiPropertyOptional({
-    description: "Adresse de la demonstration (video, bac a sable, maquette)",
+    description: 'Adresse de la demonstration (video, bac a sable, maquette)',
   })
   @IsOptional()
   @IsUrl()
@@ -66,7 +67,7 @@ export class CreateProjectDto {
    * enregistre, sans la moindre erreur.
    */
   @ApiPropertyOptional({
-    description: "Adresse du projet en ligne (le projet lui-meme)",
+    description: 'Adresse du projet en ligne (le projet lui-meme)',
   })
   @IsOptional()
   @IsUrl()
@@ -88,7 +89,8 @@ export class CreateProjectDto {
   endDate?: string;
 
   @ApiPropertyOptional({
-    description: "Experience dans laquelle le projet a ete mene ; null le detache",
+    description:
+      'Experience dans laquelle le projet a ete mene ; null le detache',
     nullable: true,
   })
   @IsOptional()
@@ -118,15 +120,41 @@ export class CreateProjectDto {
   @Type(() => CreateCollaboratorDto)
   collaborators?: CreateCollaboratorDto[];
 
-  @ApiPropertyOptional({ description: 'Version anglaise, pour le CV en anglais ; vide : le francais', nullable: true })
+  @ApiPropertyOptional({
+    description: 'Version anglaise, pour le CV en anglais ; vide : le francais',
+    nullable: true,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(4000)
   descriptionEn?: string | null;
 
-  @ApiPropertyOptional({ description: 'Version anglaise, pour le CV en anglais ; vide : le francais', nullable: true })
+  @ApiPropertyOptional({
+    description: 'Version anglaise, pour le CV en anglais ; vide : le francais',
+    nullable: true,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(300)
   cvSummaryEn?: string | null;
+
+  @ApiPropertyOptional({
+    description: 'Mes missions sur le projet, une par ligne, pour le CV',
+    nullable: true,
+    maxLength: 3000,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(3000)
+  missions?: string | null;
+
+  @ApiPropertyOptional({
+    description: 'Version anglaise, pour le CV en anglais ; vide : le francais',
+    nullable: true,
+    maxLength: 3000,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(3000)
+  missionsEn?: string | null;
 }

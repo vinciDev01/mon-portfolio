@@ -25,6 +25,10 @@ export interface ProjectDto {
   cvSummary?: string | null;
   /** Version anglaise, pour le CV en anglais ; vide : le francais. */
   cvSummaryEn?: string | null;
+  /** Mes missions sur le projet, une par ligne : en sous-puces dans le CV. */
+  missions?: string | null;
+  /** Version anglaise, pour le CV en anglais ; vide : le francais. */
+  missionsEn?: string | null;
   photo1Path: string | null;
   photo2Path: string | null;
   /** L'adresse de la DEMONSTRATION : une video, un bac a sable, une maquette. */
@@ -53,6 +57,10 @@ export interface ProjectRawDto {
   cvSummary?: string | null;
   /** Version anglaise, pour le CV en anglais ; vide : le francais. */
   cvSummaryEn?: string | null;
+  /** Mes missions sur le projet, une par ligne : en sous-puces dans le CV. */
+  missions?: string | null;
+  /** Version anglaise, pour le CV en anglais ; vide : le francais. */
+  missionsEn?: string | null;
   photo1Path: string | null;
   photo2Path: string | null;
   /** L'adresse de la DEMONSTRATION : une video, un bac a sable, une maquette. */

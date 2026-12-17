@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { fetchEntity, updateEntity, fetchEntities } from "@/lib/api";
+import { ChampsMissions } from "@/components/champs-missions";
 import { ImageUpload } from "@/components/image-upload";
 import { toast } from "sonner";
 import type { ExperienceDto, ProjectRawDto, TechnologyDto } from "@portfolio/shared-types";
@@ -30,6 +31,8 @@ export default function EditProjectPage() {
   const [cvSummary, setCvSummary] = useState("");
   const [descriptionEn, setDescriptionEn] = useState("");
   const [cvSummaryEn, setCvSummaryEn] = useState("");
+  const [missions, setMissions] = useState("");
+  const [missionsEn, setMissionsEn] = useState("");
   const [photo1Path, setPhoto1Path] = useState<string | null>(null);
   const [photo2Path, setPhoto2Path] = useState<string | null>(null);
   const [demoUrl, setDemoUrl] = useState("");
@@ -62,6 +65,8 @@ export default function EditProjectPage() {
         setCvSummary(project.cvSummary || "");
         setDescriptionEn(project.descriptionEn || "");
         setCvSummaryEn(project.cvSummaryEn || "");
+        setMissions(project.missions || "");
+        setMissionsEn(project.missionsEn || "");
         setPhoto1Path(project.photo1Path);
         setPhoto2Path(project.photo2Path);
         setDemoUrl(project.demoUrl || "");
@@ -134,6 +139,8 @@ export default function EditProjectPage() {
         cvSummary: cvSummary.trim() || null,
         descriptionEn: descriptionEn.trim() || null,
         cvSummaryEn: cvSummaryEn.trim() || null,
+        missions: missions.trim() || null,
+        missionsEn: missionsEn.trim() || null,
         photo1Path,
         photo2Path,
         demoUrl: demoUrl || null,
@@ -222,6 +229,12 @@ export default function EditProjectPage() {
             <span className="tabular-nums">{cvSummaryEn.length}/300</span>
           </p>
         </div>
+        <ChampsMissions
+          missions={missions}
+          missionsEn={missionsEn}
+          onMissions={setMissions}
+          onMissionsEn={setMissionsEn}
+        />
         <div className="grid grid-cols-2 gap-4">
           <ImageUpload
             currentPath={photo1Path}

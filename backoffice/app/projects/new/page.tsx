@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createEntity, fetchEntities } from "@/lib/api";
+import { ChampsMissions } from "@/components/champs-missions";
 import { ImageUpload } from "@/components/image-upload";
 import { toast } from "sonner";
 import type { ExperienceDto, TechnologyDto } from "@portfolio/shared-types";
@@ -29,6 +30,8 @@ export default function NewProjectPage() {
   const [cvSummary, setCvSummary] = useState("");
   const [descriptionEn, setDescriptionEn] = useState("");
   const [cvSummaryEn, setCvSummaryEn] = useState("");
+  const [missions, setMissions] = useState("");
+  const [missionsEn, setMissionsEn] = useState("");
   const [photo1Path, setPhoto1Path] = useState<string | null>(null);
   const [photo2Path, setPhoto2Path] = useState<string | null>(null);
   const [demoUrl, setDemoUrl] = useState("");
@@ -94,6 +97,8 @@ export default function NewProjectPage() {
         cvSummary: cvSummary.trim() || null,
         descriptionEn: descriptionEn.trim() || null,
         cvSummaryEn: cvSummaryEn.trim() || null,
+        missions: missions.trim() || null,
+        missionsEn: missionsEn.trim() || null,
         photo1Path,
         photo2Path,
         demoUrl: demoUrl || null,
@@ -180,6 +185,12 @@ export default function NewProjectPage() {
             <span className="tabular-nums">{cvSummaryEn.length}/300</span>
           </p>
         </div>
+        <ChampsMissions
+          missions={missions}
+          missionsEn={missionsEn}
+          onMissions={setMissions}
+          onMissionsEn={setMissionsEn}
+        />
         <div className="grid grid-cols-2 gap-4">
           <ImageUpload
             currentPath={photo1Path}

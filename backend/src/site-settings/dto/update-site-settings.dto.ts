@@ -121,6 +121,13 @@ export class UpdateSiteSettingsDto {
   @IsBoolean()
   cvProjetsParAnnee?: boolean;
 
+  @ApiPropertyOptional({
+    description: 'Les missions de chaque projet, en sous-puces dans le CV',
+  })
+  @IsOptional()
+  @IsBoolean()
+  cvAfficherMissions?: boolean;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsBoolean()

@@ -101,6 +101,12 @@ export type ProjetCv = {
   /** La periode du projet, « Mars 2024 - Septembre 2024 » : seulement quand
    *  le CV presente les projets par annee, et si le projet est date. */
   periode?: string;
+  /** Par annee : la description passe sous le nom, en phrase autonome,
+   *  au lieu de le suivre apres « : ». */
+  aLaLigne?: boolean;
+  /** Ce que j'ai fait moi-meme sur le projet, une mission par puce :
+   *  seulement quand le CV les affiche, et s'il y en a. */
+  missions?: string[];
 };
 
 type ProjetBrut = {
@@ -112,7 +118,25 @@ type ProjetBrut = {
   cvSummaryEn?: string | null;
   startDate?: Date | null;
   endDate?: Date | null;
+  /** Les missions, une par ligne, saisies au backoffice. */
+  missions?: string | null;
+  missionsEn?: string | null;
 };
+
+/** Les missions saisies, une par ligne : sans ligne vide, ni la puce ou le
+ *  point-virgule qu'on aurait tape en debut ou en fin de ligne. */
+export function missionsDe(brut: string | null | undefined): string[] {
+  return (brut ?? '')
+    .split(/\r?\n/)
+    .map((l) =>
+      l
+        .trim()
+        .replace(/^[-•*]\s*/, '')
+        .replace(/[;,]$/, '')
+        .trim(),
+    )
+    .filter(Boolean);
+}
 
 /**
  * Un projet pret a dessiner. La breve description ecrite pour le CV d'abord,
@@ -125,6 +149,7 @@ export function projetCv(
   complet = false,
   langue: LangueCv = 'fr',
   avecPeriode = false,
+  avecMissions = false,
 ): ProjetCv {
   const periode = avecPeriode
     ? periodeProjet(p.startDate, p.endDate, langue)
@@ -135,21 +160,36 @@ export function projetCv(
   const description = choisir(p.description, p.descriptionEn, langue);
   // Sous un poste, la phrase suit « Nom : » : minuscule initiale, comme les
   // resumes tires de la description. Un sigle (« GED », « API ») est garde.
+  const missions = avecMissions
+    ? missionsDe(choisir(p.missions, p.missionsEn, langue))
+    : [];
+  // A la ligne (par annee), la phrase commence par une majuscule.
   const apresDeuxPoints = (t: string) =>
-    complet || /^\p{Lu}{2}/u.test(t)
-      ? t
-      : t.charAt(0).toLowerCase() + t.slice(1);
+    avecPeriode
+      ? t.charAt(0).toUpperCase() + t.slice(1)
+      : complet || /^\p{Lu}{2}/u.test(t)
+        ? t
+        : t.charAt(0).toLowerCase() + t.slice(1);
+  const resumeDuProjet = (): string | null => {
+    if (ecrite) return apresDeuxPoints(ecrite);
+    if (complet) return description?.trim() ? phrase(description) : null;
+    const court = resumeProjet(description);
+    return court && avecPeriode ? apresDeuxPoints(court) : court;
+  };
   return {
     nom: p.name.trim(),
     ...(periode ? { periode } : {}),
-    resume: ecrite
-      ? apresDeuxPoints(ecrite)
-      : complet
-        ? description?.trim()
-          ? phrase(description)
-          : null
-        : resumeProjet(description),
+    ...(avecPeriode ? { aLaLigne: true } : {}),
+    resume: resumeDuProjet(),
+    ...(missions.length ? { missions } : {}),
   };
+}
+
+/** La description d'un projet sous son nom (par annee) : une phrase
+ *  autonome, ponctuee une fois. */
+export function texteSousProjet(resume: string | null): string {
+  if (!resume) return '';
+  return /[.!?…]$/.test(resume) ? resume : `${resume}.`;
 }
 
 /** Le texte d'un projet apres son nom : « : ce qu'il est. », ponctue une
@@ -184,6 +224,7 @@ export function posteDe(
   projets: readonly ProjetBrut[] = [],
   langue: LangueCv = 'fr',
   parAnnee = false,
+  avecMissions = false,
 ): PosteCv {
   const description = choisir(e.description, e.descriptionEn, langue);
   return {
@@ -192,7 +233,7 @@ export function posteDe(
     periode: periodeDe(e, langue),
     description: description?.trim() ? phrase(description) : null,
     projets: (parAnnee ? ordonnerParPeriode(projets) : projets).map((p) =>
-      projetCv(p, false, langue, parAnnee),
+      projetCv(p, false, langue, parAnnee, avecMissions),
     ),
   };
 }

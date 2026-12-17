@@ -17,6 +17,8 @@ export type ValeursVersion = {
   competenceIds: string[];
   /** null : le reglage du CV. */
   projetsParAnnee: boolean | null;
+  /** null : le reglage du CV. */
+  afficherMissions: boolean | null;
 };
 
 export const VERSION_VIDE: ValeursVersion = {
@@ -29,6 +31,7 @@ export const VERSION_VIDE: ValeursVersion = {
   technologieIds: [],
   competenceIds: [],
   projetsParAnnee: null,
+  afficherMissions: null,
 };
 
 export function valeursDeVersion(v: CvVersionDto): ValeursVersion {
@@ -42,6 +45,7 @@ export function valeursDeVersion(v: CvVersionDto): ValeursVersion {
     technologieIds: v.technologieIds,
     competenceIds: v.competenceIds,
     projetsParAnnee: v.projetsParAnnee,
+    afficherMissions: v.afficherMissions,
   };
 }
 
@@ -290,6 +294,22 @@ export function CvVersionForm({
           <option value="">Comme le réglage du CV</option>
           <option value="false">Tels quels</option>
           <option value="true">Par année, avec leur période</option>
+        </select>
+      </div>
+
+      <div>
+        <label htmlFor="version-missions" className="block text-sm font-medium mb-1">
+          Missions des projets
+        </label>
+        <select
+          id="version-missions"
+          value={valeurs.afficherMissions === null ? "" : String(valeurs.afficherMissions)}
+          onChange={(e) => maj("afficherMissions", e.target.value === "" ? null : e.target.value === "true")}
+          className={`${champ} bg-background`}
+        >
+          <option value="">Comme le réglage du CV</option>
+          <option value="true">Affichées sous chaque projet</option>
+          <option value="false">Masquées, pour un CV plus court</option>
         </select>
       </div>
 

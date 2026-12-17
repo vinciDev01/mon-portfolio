@@ -54,11 +54,14 @@ describe('CreateProjectDto : les deux adresses', () => {
     },
   );
 
-  it.each(['demoUrl', 'projectUrl'])('%s refuse ce qui n est pas une adresse', async (champ) => {
-    expect(await erreursSur(CreateProjectDto, { ...BASE, [champ]: 'pas une url' })).toContain(
-      champ,
-    );
-  });
+  it.each(['demoUrl', 'projectUrl'])(
+    '%s refuse ce qui n est pas une adresse',
+    async (champ) => {
+      expect(
+        await erreursSur(CreateProjectDto, { ...BASE, [champ]: 'pas une url' }),
+      ).toContain(champ);
+    },
+  );
 
   it.each(['demoUrl', 'projectUrl'])('%s reste optionnel', async (champ) => {
     const corps = { ...BASE };
@@ -83,7 +86,9 @@ describe('CreateProjectDto : les deux adresses', () => {
     // Sans cette ligne, les tests de survie ci-dessus ne prouveraient rien :
     // ils passeraient aussi avec un filtrage inerte.
     const corps = { ...BASE, siteWeb: 'https://exemple.test' };
-    expect(await apresFiltrage(CreateProjectDto, corps, 'siteWeb')).toBeUndefined();
+    expect(
+      await apresFiltrage(CreateProjectDto, corps, 'siteWeb'),
+    ).toBeUndefined();
     // Et la MEME valeur, sur un champ declare, survit : sans cette moitie, le
     // test ci-dessus passerait aussi pour un filtrage qui tout retire.
     expect(
@@ -97,11 +102,16 @@ describe('CreateProjectDto : les deux adresses', () => {
 });
 
 describe('UpdateProjectDto herite des deux adresses', () => {
-  it.each(['demoUrl', 'projectUrl'])('%s survit a une mise a jour partielle', async (champ) => {
-    const corps = { [champ]: 'https://exemple.test/x' };
-    expect(await erreursSur(UpdateProjectDto, corps)).toEqual([]);
-    expect(await apresFiltrage(UpdateProjectDto, corps, champ)).toBe('https://exemple.test/x');
-  });
+  it.each(['demoUrl', 'projectUrl'])(
+    '%s survit a une mise a jour partielle',
+    async (champ) => {
+      const corps = { [champ]: 'https://exemple.test/x' };
+      expect(await erreursSur(UpdateProjectDto, corps)).toEqual([]);
+      expect(await apresFiltrage(UpdateProjectDto, corps, champ)).toBe(
+        'https://exemple.test/x',
+      );
+    },
+  );
 });
 
 describe('la breve description du CV', () => {
@@ -125,5 +135,29 @@ describe('la breve description du CV', () => {
         cvSummaryEn: texte,
       }),
     ).toEqual(['cvSummary', 'cvSummaryEn']);
+  });
+});
+
+describe('les missions', () => {
+  it('survivent au filtrage, en francais comme en anglais', async () => {
+    const corps = { missions: 'Conception\nTests', missionsEn: 'Design' };
+    expect(await erreursSur(UpdateProjectDto, corps)).toEqual([]);
+    expect(await apresFiltrage(UpdateProjectDto, corps, 'missions')).toBe(
+      'Conception\nTests',
+    );
+    expect(await apresFiltrage(UpdateProjectDto, corps, 'missionsEn')).toBe(
+      'Design',
+    );
+  });
+
+  it('refusent plus de 3000 caracteres', async () => {
+    const texte = 'x'.repeat(3001);
+    expect(
+      await erreursSur(CreateProjectDto, {
+        name: 'P',
+        missions: texte,
+        missionsEn: texte,
+      }),
+    ).toEqual(['missions', 'missionsEn']);
   });
 });

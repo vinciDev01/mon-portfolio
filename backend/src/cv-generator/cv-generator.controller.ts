@@ -157,6 +157,7 @@ export class CvGeneratorController {
         technologieIds: dto.technologieIds,
         competenceIds: dto.competenceIds,
         projetsParAnnee: dto.projetsParAnnee,
+        afficherMissions: dto.afficherMissions,
       }),
       'application/pdf',
     );

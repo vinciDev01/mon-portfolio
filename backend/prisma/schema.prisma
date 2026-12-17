@@ -67,44 +67,46 @@ model SiteSettings {
   respectReducedMotion Boolean @default(true) @map("respect_reduced_motion")
 
   // CV genere
-  cvFontFamily      String    @default("serif") @map("cv_font_family")
+  cvFontFamily       String    @default("serif") @map("cv_font_family")
   /**
    * Le CV n'est telechargeable depuis le site que si cette case est cochee.
    * Le format Word est le seul propose publiquement ; le PDF reste reserve a
    * l'administrateur. Faux par defaut : la publication est une decision.
    */
-  showCvDownload    Boolean   @default(false) @map("show_cv_download")
+  showCvDownload     Boolean   @default(false) @map("show_cv_download")
   /// Le poste vise, imprime sous le nom en tete du CV. Nul : pas de ligne.
-  cvJobTitle        String?   @map("cv_job_title")
+  cvJobTitle         String?   @map("cv_job_title")
   /// Version anglaise, pour le CV en anglais. Vide : le francais est repris.
-  cvJobTitleEn      String?   @map("cv_job_title_en")
+  cvJobTitleEn       String?   @map("cv_job_title_en")
   /// L'adresse publique du portfolio : imprimee dans les coordonnees du CV,
   /// et encodee dans son QR code. Nulle : ni lien ni QR code.
-  siteUrl           String?   @map("site_url")
+  siteUrl            String?   @map("site_url")
   /// Le QR code du portfolio en tete du CV, quand l'adresse est renseignee.
-  cvAfficherQr      Boolean   @default(true) @map("cv_afficher_qr")
+  cvAfficherQr       Boolean   @default(true) @map("cv_afficher_qr")
   /// « Fait a ..., le ... » en fin de CV, pour un CV a signer.
-  cvFaitA           Boolean   @default(false) @map("cv_fait_a")
+  cvFaitA            Boolean   @default(false) @map("cv_fait_a")
   /// Le lieu ; vide : une ligne pointillee, a remplir a la main.
-  cvLieu            String?   @map("cv_lieu")
+  cvLieu             String?   @map("cv_lieu")
   /// La date ; vide : la date du jour de la generation.
-  cvDateFaitA       DateTime? @map("cv_date_fait_a") @db.Date
+  cvDateFaitA        DateTime? @map("cv_date_fait_a") @db.Date
   /// Un blanc reserve sous la date, pour signer.
-  cvEspaceSignature Boolean   @default(false) @map("cv_espace_signature")
+  cvEspaceSignature  Boolean   @default(false) @map("cv_espace_signature")
   /// Les sections de la base retirees du CV (presentation, technologies,
   /// certifications, experiences, projets). Vide : toutes sont incluses.
-  cvBaseMasquees    String[]  @default([]) @map("cv_base_masquees")
+  cvBaseMasquees     String[]  @default([]) @map("cv_base_masquees")
   /// Le rang de chaque section de la base dans le CV ({ projets: 20, ... }),
   /// regle par les fleches de la page « Sections du CV ». Une cle absente
   /// garde son rang par defaut.
-  cvRangsBase       Json      @default("{}") @map("cv_rangs_base")
+  cvRangsBase        Json      @default("{}") @map("cv_rangs_base")
   /// Les projets du CV avec leurs annees, du plus recent au plus ancien ;
   /// faux : tels quels, dans l'ordre du backoffice.
-  cvProjetsParAnnee Boolean   @default(false) @map("cv_projets_par_annee")
+  cvProjetsParAnnee  Boolean   @default(false) @map("cv_projets_par_annee")
+  /// Les missions de chaque projet, en sous-puces sous le projet dans le CV.
+  cvAfficherMissions Boolean   @default(true) @map("cv_afficher_missions")
   /// L'en-tete des lettres de motivation, commun a toutes : une ligne par
   /// information (nom, ville, telephone...). Nul : celui deduit des
   /// informations personnelles.
-  lettreEnTete      String?   @map("lettre_en_tete") @db.Text
+  lettreEnTete       String?   @map("lettre_en_tete") @db.Text
 
   // Accent
   accentHue        Int @default(107) @map("accent_hue")
@@ -321,6 +323,11 @@ model Project {
   cvSummary      String?   @map("cv_summary")
   /// Version anglaise, pour le CV en anglais. Vide : le francais est repris.
   cvSummaryEn    String?   @map("cv_summary_en")
+  /// Mes missions sur le projet, une par ligne : elles partent dans le CV
+  /// en sous-puces, sous le projet.
+  missions       String?   @db.Text
+  /// Version anglaise, pour le CV en anglais. Vide : le francais est repris.
+  missionsEn     String?   @map("missions_en") @db.Text
   photo1Path     String?   @map("photo1_path")
   photo2Path     String?   @map("photo2_path")
   demoUrl        String?   @map("demo_url")
@@ -490,22 +497,24 @@ model Cours {
 /// sa presentation, les sections masquees et ce qu'elle retient. Une liste
 /// vide retient tout : une version neuve donne le CV complet.
 model CvVersion {
-  id               String   @id @default(uuid())
-  nom              String
+  id                 String    @id @default(uuid())
+  nom                String
   /// « fr » ou « en ».
-  langue           String   @default("fr")
+  langue             String    @default("fr")
   /// Le poste vise ; vide : celui des reglages du CV.
-  titrePoste       String?  @map("titre_poste")
+  titrePoste         String?   @map("titre_poste")
   /// La presentation propre a la version ; vide : celle de la base.
-  presentation     String?  @db.Text
+  presentation       String?   @db.Text
   /// Les sections de la base retirees de cette version.
-  sectionsMasquees String[] @default([]) @map("sections_masquees")
-  projetIds        String[] @default([]) @map("projet_ids")
-  technologieIds   String[] @default([]) @map("technologie_ids")
+  sectionsMasquees   String[]  @default([]) @map("sections_masquees")
+  projetIds          String[]  @default([]) @map("projet_ids")
+  technologieIds     String[]  @default([]) @map("technologie_ids")
   /// Les competences libres retenues (management...).
-  competenceIds    String[] @default([]) @map("competence_ids")
+  competenceIds      String[]  @default([]) @map("competence_ids")
   /// Les projets par annee pour cette version ; nul : le reglage du CV.
-  projetsParAnnee  Boolean? @map("projets_par_annee")
+  projetsParAnnee    Boolean?  @map("projets_par_annee")
+  /// Les missions des projets dans ce CV. Nul : le reglage du CV.
+  afficherMissions   Boolean?  @map("afficher_missions")
   /// La lettre de motivation de cette version ; sans corps, pas de lettre.
   /// Le destinataire : une ligne par information.
   lettreDestinataire String?   @map("lettre_destinataire") @db.Text
@@ -518,9 +527,9 @@ model CvVersion {
   /// l'ordre : `[{ titre, corps }]`, le titre facultatif ; dans un corps,
   /// une ligne vide separe deux paragraphes. Sans texte, pas de lettre.
   lettreSections     Json      @default("[]") @map("lettre_sections")
-  sortOrder        Int      @default(0) @map("sort_order")
-  createdAt        DateTime @default(now()) @map("created_at")
-  updatedAt        DateTime @updatedAt @map("updated_at")
+  sortOrder          Int       @default(0) @map("sort_order")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
 
   @@map("cv_versions")
 }

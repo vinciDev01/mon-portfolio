@@ -96,6 +96,14 @@ export class CreateCvVersionDto {
   projetsParAnnee?: boolean | null;
 
   @ApiPropertyOptional({
+    description: 'Les missions des projets ; nul : le reglage du CV',
+    nullable: true,
+  })
+  @IsOptional()
+  @IsBoolean()
+  afficherMissions?: boolean | null;
+
+  @ApiPropertyOptional({
     description: 'Lettre : le destinataire, une ligne par information',
     nullable: true,
   })

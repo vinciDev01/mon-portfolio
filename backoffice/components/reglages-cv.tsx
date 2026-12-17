@@ -8,7 +8,7 @@ import type { SiteSettingsDto } from "@portfolio/shared-types";
 
 type Reglages = Pick<
   SiteSettingsDto,
-  "cvFontFamily" | "siteUrl" | "cvAfficherQr" | "showCvDownload" | "cvFaitA" | "cvLieu" | "cvDateFaitA" | "cvEspaceSignature" | "cvProjetsParAnnee"
+  "cvFontFamily" | "siteUrl" | "cvAfficherQr" | "showCvDownload" | "cvFaitA" | "cvLieu" | "cvDateFaitA" | "cvEspaceSignature" | "cvProjetsParAnnee" | "cvAfficherMissions"
 >;
 
 const champ = "w-full px-3 py-2 border border-border rounded-md text-sm";
@@ -78,6 +78,7 @@ export function ReglagesCv({ surEnregistrement }: { surEnregistrement: () => voi
           cvDateFaitA: r.cvDateFaitA,
           cvEspaceSignature: r.cvEspaceSignature,
           cvProjetsParAnnee: r.cvProjetsParAnnee,
+          cvAfficherMissions: r.cvAfficherMissions,
           siteUrl: r.siteUrl,
           cvAfficherQr: r.cvAfficherQr,
           showCvDownload: r.showCvDownload,
@@ -194,6 +195,29 @@ export function ReglagesCv({ surEnregistrement }: { surEnregistrement: () => voi
           date de début n&apos;a pas de période et passe en dernier. Chaque version du CV peut choisir autrement.
         </p>
       </fieldset>
+
+      <div>
+        <label className="flex items-start gap-3 text-sm">
+          <input
+            type="checkbox"
+            className="mt-0.5"
+            checked={reglages.cvAfficherMissions}
+            disabled={saving}
+            onChange={(e) =>
+              enregistrer(
+                { cvAfficherMissions: e.target.checked },
+                e.target.checked ? "Missions affichées dans le CV" : "Missions masquées dans le CV",
+              )
+            }
+          />
+          <span>
+            <span className="font-medium">Afficher mes missions sous chaque projet</span>
+            <span className="block text-xs text-muted-foreground">
+              En sous-puces, telles que saisies dans la fiche du projet. Chaque version du CV peut choisir autrement.
+            </span>
+          </span>
+        </label>
+      </div>
 
       <div>
         <label className={`flex items-start gap-3 text-sm ${reglages.siteUrl ? "" : "opacity-60"}`}>

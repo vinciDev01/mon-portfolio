@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { fetchEntity, updateEntity, fetchEntities } from "@/lib/api";
 import { ChampsMissions } from "@/components/champs-missions";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ImageUpload } from "@/components/image-upload";
 import { toast } from "sonner";
 import type { ExperienceDto, ProjectRawDto, TechnologyDto } from "@portfolio/shared-types";
@@ -21,6 +22,63 @@ const emptyCollaborator = (): CollaboratorRow => ({
   email: "",
   linkedinUrl: "",
 });
+
+type Saisie = {
+  name: string;
+  description: string;
+  cvSummary: string;
+  descriptionEn: string;
+  cvSummaryEn: string;
+  missions: string;
+  missionsEn: string;
+  photo1Path: string | null;
+  photo2Path: string | null;
+  demoUrl: string;
+  projectUrl: string;
+  targetAudience: string;
+  startDate: string;
+  endDate: string;
+  experienceId: string;
+  technologyIds: string[];
+  collaborators: CollaboratorRow[];
+  sortOrder: number;
+};
+
+/** Le corps envoye a l'API. Il sert aussi a reperer une modification : la
+ *  saisie differe de ce qui a ete charge si son corps differe. */
+function corpsDe(v: Saisie) {
+  return {
+    name: v.name,
+    description: v.description || null,
+    cvSummary: v.cvSummary.trim() || null,
+    descriptionEn: v.descriptionEn.trim() || null,
+    cvSummaryEn: v.cvSummaryEn.trim() || null,
+    missions: v.missions.trim() || null,
+    missionsEn: v.missionsEn.trim() || null,
+    photo1Path: v.photo1Path,
+    photo2Path: v.photo2Path,
+    demoUrl: v.demoUrl || null,
+    projectUrl: v.projectUrl || null,
+    targetAudience: v.targetAudience || null,
+    startDate: v.startDate || null,
+    endDate: v.endDate || null,
+    experienceId: v.experienceId || null,
+    // L'ordre des cases cochees ne compte pas.
+    technologyIds: [...v.technologyIds].sort(),
+    collaborators: v.collaborators
+      .filter((c) => c.firstName && c.lastName)
+      .map((c, i) => ({
+        firstName: c.firstName,
+        lastName: c.lastName,
+        email: c.email || undefined,
+        linkedinUrl: c.linkedinUrl || undefined,
+        sortOrder: i,
+      })),
+    sortOrder: v.sortOrder,
+  };
+}
+
+const enDate = (d: string | null | undefined) => (d ? new Date(d).toISOString().split("T")[0] : "");
 
 export default function EditProjectPage() {
   const router = useRouter();
@@ -50,6 +108,13 @@ export default function EditProjectPage() {
   const [sortOrder, setSortOrder] = useState(0);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  // Les projets du menu de navigation, et celui vers lequel on veut passer
+  // alors que la saisie n'est pas enregistree.
+  const [projets, setProjets] = useState<ProjectRawDto[]>([]);
+  const [cible, setCible] = useState<string | null>(null);
+  // Le corps du projet tel que charge (ou enregistre), pour reperer une
+  // modification en cours.
+  const reference = useRef<string | null>(null);
 
   useEffect(() => {
     Promise.all([
@@ -58,47 +123,138 @@ export default function EditProjectPage() {
       fetchEntities<ExperienceDto>("experiences"),
     ])
       .then(([project, technologies, listeExperiences]) => {
+        const chargee: Saisie = {
+          name: project.name,
+          description: project.description || "",
+          cvSummary: project.cvSummary || "",
+          descriptionEn: project.descriptionEn || "",
+          cvSummaryEn: project.cvSummaryEn || "",
+          missions: project.missions || "",
+          missionsEn: project.missionsEn || "",
+          photo1Path: project.photo1Path,
+          photo2Path: project.photo2Path,
+          demoUrl: project.demoUrl || "",
+          projectUrl: project.projectUrl || "",
+          targetAudience: project.targetAudience || "",
+          startDate: enDate(project.startDate),
+          endDate: enDate(project.endDate),
+          experienceId: project.experienceId ?? "",
+          technologyIds: project.technologies?.map((pt) => pt.technologyId) || [],
+          collaborators:
+            project.collaborators?.map((c) => ({
+              firstName: c.firstName,
+              lastName: c.lastName,
+              email: c.email || "",
+              linkedinUrl: c.linkedinUrl || "",
+            })) || [],
+          sortOrder: project.sortOrder,
+        };
+        reference.current = JSON.stringify(corpsDe(chargee));
         setExperiences(listeExperiences);
-        setExperienceId(project.experienceId ?? "");
-        setName(project.name);
-        setDescription(project.description || "");
-        setCvSummary(project.cvSummary || "");
-        setDescriptionEn(project.descriptionEn || "");
-        setCvSummaryEn(project.cvSummaryEn || "");
-        setMissions(project.missions || "");
-        setMissionsEn(project.missionsEn || "");
-        setPhoto1Path(project.photo1Path);
-        setPhoto2Path(project.photo2Path);
-        setDemoUrl(project.demoUrl || "");
-        setProjectUrl(project.projectUrl || "");
-        setTargetAudience(project.targetAudience || "");
-        setStartDate(
-          project.startDate
-            ? new Date(project.startDate).toISOString().split("T")[0]
-            : "",
-        );
-        setEndDate(
-          project.endDate
-            ? new Date(project.endDate).toISOString().split("T")[0]
-            : "",
-        );
-        setSortOrder(project.sortOrder);
-        setTechnologyIds(
-          project.technologies?.map((pt) => pt.technologyId) || [],
-        );
-        setCollaborators(
-          project.collaborators?.map((c) => ({
-            firstName: c.firstName,
-            lastName: c.lastName,
-            email: c.email || "",
-            linkedinUrl: c.linkedinUrl || "",
-          })) || [],
-        );
+        setExperienceId(chargee.experienceId);
+        setName(chargee.name);
+        setDescription(chargee.description);
+        setCvSummary(chargee.cvSummary);
+        setDescriptionEn(chargee.descriptionEn);
+        setCvSummaryEn(chargee.cvSummaryEn);
+        setMissions(chargee.missions);
+        setMissionsEn(chargee.missionsEn);
+        setPhoto1Path(chargee.photo1Path);
+        setPhoto2Path(chargee.photo2Path);
+        setDemoUrl(chargee.demoUrl);
+        setProjectUrl(chargee.projectUrl);
+        setTargetAudience(chargee.targetAudience);
+        setStartDate(chargee.startDate);
+        setEndDate(chargee.endDate);
+        setSortOrder(chargee.sortOrder);
+        setTechnologyIds(chargee.technologyIds);
+        setCollaborators(chargee.collaborators);
         setTechs(technologies);
       })
       .catch(() => toast.error("Erreur"))
       .finally(() => setLoading(false));
   }, [id]);
+
+  // La liste du menu : chargee une fois, dans l'ordre d'affichage.
+  useEffect(() => {
+    fetchEntities<ProjectRawDto>("projects")
+      .then((liste) => setProjets([...liste].sort((a, b) => a.sortOrder - b.sortOrder)))
+      .catch(() => setProjets([]));
+  }, []);
+
+  const saisie: Saisie = {
+    name,
+    description,
+    cvSummary,
+    descriptionEn,
+    cvSummaryEn,
+    missions,
+    missionsEn,
+    photo1Path,
+    photo2Path,
+    demoUrl,
+    projectUrl,
+    targetAudience,
+    startDate,
+    endDate,
+    experienceId,
+    technologyIds,
+    collaborators,
+    sortOrder,
+  };
+  const corps = corpsDe(saisie);
+  const corpsJson = JSON.stringify(corps);
+  const modifie = !loading && reference.current !== null && corpsJson !== reference.current;
+
+  // Quitter la page (fermer l'onglet, recharger) avec des modifications non
+  // enregistrees demande confirmation au navigateur.
+  useEffect(() => {
+    if (!modifie) return;
+    const avertir = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", avertir);
+    return () => window.removeEventListener("beforeunload", avertir);
+  }, [modifie]);
+
+  const nomCible = useMemo(() => projets.find((p) => p.id === cible)?.name ?? "", [projets, cible]);
+
+  /** Enregistre la saisie ; vrai si l'API l'a acceptee. */
+  async function enregistrer(): Promise<boolean> {
+    if (!name.trim()) {
+      toast.error("Le nom du projet est requis");
+      return false;
+    }
+    setSaving(true);
+    try {
+      await updateEntity("projects", id, corps);
+      reference.current = corpsJson;
+      toast.success("Mis à jour");
+      return true;
+    } catch {
+      toast.error("Erreur d'enregistrement");
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  /** Passer a un autre projet : aussitot si rien n'est modifie, sinon
+   *  apres enregistrement, demande dans une fenetre. */
+  function allerVers(autre: string) {
+    if (!autre || autre === id) return;
+    if (modifie) setCible(autre);
+    else router.push(`/projects/${encodeURIComponent(autre)}/edit`);
+  }
+
+  async function enregistrerPuisAller() {
+    const autre = cible;
+    if (!autre) return;
+    if (await enregistrer()) {
+      setCible(null);
+      router.push(`/projects/${encodeURIComponent(autre)}/edit`);
+    } else {
+      setCible(null);
+    }
+  }
 
   function toggleTech(techId: string) {
     setTechnologyIds((prev) =>
@@ -122,51 +278,46 @@ export default function EditProjectPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setSaving(true);
-    try {
-      const collabs = collaborators
-        .filter((c) => c.firstName && c.lastName)
-        .map((c, i) => ({
-          firstName: c.firstName,
-          lastName: c.lastName,
-          email: c.email || undefined,
-          linkedinUrl: c.linkedinUrl || undefined,
-          sortOrder: i,
-        }));
-      await updateEntity("projects", id, {
-        name,
-        description: description || null,
-        cvSummary: cvSummary.trim() || null,
-        descriptionEn: descriptionEn.trim() || null,
-        cvSummaryEn: cvSummaryEn.trim() || null,
-        missions: missions.trim() || null,
-        missionsEn: missionsEn.trim() || null,
-        photo1Path,
-        photo2Path,
-        demoUrl: demoUrl || null,
-        projectUrl: projectUrl || null,
-        targetAudience: targetAudience || null,
-        startDate: startDate || null,
-        endDate: endDate || null,
-        experienceId: experienceId || null,
-        technologyIds,
-        collaborators: collabs,
-        sortOrder,
-      });
-      toast.success("Mis à jour");
-      router.push("/projects");
-    } catch {
-      toast.error("Erreur");
-    } finally {
-      setSaving(false);
-    }
+    if (await enregistrer()) router.push("/projects");
   }
 
   if (loading) return <p>Chargement...</p>;
 
   return (
     <div className="max-w-lg">
-      <h1 className="text-2xl font-bold mb-8">Modifier le projet</h1>
+      <h1 className="text-2xl font-bold mb-4">Modifier le projet</h1>
+      <div className="mb-8">
+        <label htmlFor="projet-a-modifier" className="block text-sm font-medium mb-1">
+          Projet à modifier
+        </label>
+        <select
+          id="projet-a-modifier"
+          value={id}
+          disabled={saving || projets.length === 0}
+          onChange={(e) => allerVers(e.target.value)}
+          className="w-full px-3 py-2 border border-border rounded-md text-sm bg-background"
+        >
+          {projets.length === 0 && <option value={id}>{name}</option>}
+          {projets.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+        {modifie && (
+          <p role="status" className="text-xs text-amber-700 dark:text-amber-400 mt-1">
+            Modifications non enregistrées : enregistrez-les avant de passer à un autre projet.
+          </p>
+        )}
+      </div>
+      <ConfirmDialog
+        open={cible !== null}
+        title="Modifications non enregistrées"
+        message={`« ${name || "Ce projet"} » a des modifications non enregistrées. Enregistrez-les pour passer à « ${nomCible} ».`}
+        confirmLabel={saving ? "Enregistrement…" : "Enregistrer et continuer"}
+        onConfirm={enregistrerPuisAller}
+        onCancel={() => setCible(null)}
+      />
       <form onSubmit={handleSubmit} className="space-y-6">
         <div>
           <label className="block text-sm font-medium mb-1">Nom</label>
